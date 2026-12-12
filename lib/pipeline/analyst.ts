@@ -4,6 +4,7 @@ import {
   type JobSignalOutput,
   type RoleFamily,
 } from "./schemas";
+import { normalizeTitle } from "./title-normalizer";
 
 const SKILL_DICTIONARY = [
   "typescript",
@@ -76,8 +77,8 @@ function inferSeniority(text: string): JobSignalOutput["seniority"] {
 function extractTitle(lines: string[]): string {
   for (const raw of lines.slice(0, 6)) {
     const line = raw.trim();
-    if (line.length >= 4 && line.length <= 90 && !/^about\b|^overview\b/i.test(line)) {
-      return line.replace(/^(role|position|title)\s*:\s*/i, "");
+    if (line.length >= 2 && line.length <= 90 && !/^about\b|^overview\b/i.test(line)) {
+      return normalizeTitle(line.replace(/^(role|position|title)\s*:\s*/i, ""));
     }
   }
   return "Software Engineer";

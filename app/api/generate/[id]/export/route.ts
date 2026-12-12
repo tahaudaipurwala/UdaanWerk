@@ -8,7 +8,9 @@ import {
   hasUnresolvedProvenance,
   renderResumeDocx,
   renderResumePdf,
+  renderResumeTxt,
 } from "@/lib/pipeline/renderer";
+import { SupportedLanguageSchema } from "@/lib/pipeline/multilingual";
 
 export async function GET(
   request: Request,
@@ -16,11 +18,18 @@ export async function GET(
 ) {
   const { id } = await context.params;
   const url = new URL(request.url);
-  const format = url.searchParams.get("format") === "docx" ? "docx" : "pdf";
+  const rawFormat = url.searchParams.get("format");
+  const format =
+    rawFormat === "docx" ? "docx" : rawFormat === "txt" ? "txt" : "pdf";
   const regionParse = RegionModeSchema.safeParse(
     url.searchParams.get("region") ?? "us_uk"
   );
   const regionMode = regionParse.success ? regionParse.data : "us_uk";
+  const langParse = SupportedLanguageSchema.safeParse(
+    url.searchParams.get("lang") ?? "en"
+  );
+  const language = langParse.success ? langParse.data : "en";
+  const accessible = url.searchParams.get("accessible") !== "0";
 
   const supabase = await createClient();
   const {
@@ -65,6 +74,16 @@ export async function GET(
   const ym = new Date().toISOString().slice(0, 7);
   const filename = `${lastName}_${roleSlug}_${ym}.${format}`;
 
+  if (format === "txt") {
+    const txt = renderResumeTxt(parsedDraft.data, regionMode, language);
+    return new Response(txt, {
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${filename}"`,
+      },
+    });
+  }
+
   if (format === "docx") {
     const buffer = await renderResumeDocx(parsedDraft.data, templateId, regionMode);
     return new Response(new Uint8Array(buffer), {
@@ -76,7 +95,13 @@ export async function GET(
     });
   }
 
-  const pdfBuffer = await renderResumePdf(parsedDraft.data, templateId, regionMode);
+  const pdfBuffer = await renderResumePdf(
+    parsedDraft.data,
+    templateId,
+    regionMode,
+    language,
+    accessible
+  );
   return new Response(new Uint8Array(pdfBuffer), {
     headers: {
       "Content-Type": "application/pdf",

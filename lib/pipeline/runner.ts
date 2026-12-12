@@ -13,6 +13,7 @@ import {
 } from "./schemas";
 import { synthesizeProfile, type SourceInventory } from "./synthesizer";
 import { runResumeWriter, type WriterLlmFn } from "./writer";
+import { applyEvidenceSignalsToDraft } from "./debrief";
 
 export type PipelineStage =
   | "analyst"
@@ -43,6 +44,7 @@ export interface RunPipelineOptions {
   analystLlmFn?: (prePass: JobSignalOutput, jdText: string) => Promise<JobSignalOutput>;
   writerLlmFn?: WriterLlmFn;
   semanticAuditFn?: SemanticAuditFn;
+  evidenceSignals?: Array<{ bulletId: string; bulletText: string; weight: number }>;
   onProgress?: (event: PipelineProgressEvent) => void;
 }
 
@@ -181,6 +183,9 @@ export async function runGenerationPipeline(
   }
 
   const best = selectBestDraft(candidates);
+  const finalDraft = options.evidenceSignals?.length
+    ? applyEvidenceSignalsToDraft(best.draft, options.evidenceSignals)
+    : best.draft;
 
   const tokenUsage = TokenUsageSchema.parse({
     provider,
@@ -195,7 +200,7 @@ export async function runGenerationPipeline(
 
   return {
     jobSignals,
-    draft: best.draft,
+    draft: finalDraft,
     audit: best.audit,
     tokenUsage,
     attempts: writingCalls,

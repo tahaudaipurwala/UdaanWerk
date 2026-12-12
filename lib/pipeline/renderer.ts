@@ -5,6 +5,10 @@ import {
   Paragraph,
   TextRun,
 } from "docx";
+import {
+  SECTION_LABELS,
+  type SupportedLanguage,
+} from "./multilingual";
 import type { DraftResume, RegionMode } from "./schemas";
 
 export function hasUnresolvedProvenance(draft: DraftResume): boolean {
@@ -25,8 +29,10 @@ function escapeHtml(str: string): string {
 export function renderResumeHtml(
   draft: DraftResume,
   _templateId: string,
-  regionMode: RegionMode
+  regionMode: RegionMode,
+  language: SupportedLanguage = "en"
 ): string {
+  const labels = SECTION_LABELS[language] ?? SECTION_LABELS.en;
   const showIndiaExtras =
     regionMode === "india_corporate" || regionMode === "india_campus";
 
@@ -35,7 +41,7 @@ export function renderResumeHtml(
       (w) => `
       <div class="entry">
         <div class="entry-header">
-          <strong>${escapeHtml(w.position)}</strong> — ${escapeHtml(w.company)}
+          <h3>${escapeHtml(w.position)} — ${escapeHtml(w.company)}</h3>
           <span class="dates">${escapeHtml(w.startDate)} – ${escapeHtml(w.endDate)}</span>
         </div>
         <ul>
@@ -50,7 +56,7 @@ export function renderResumeHtml(
       (p) => `
       <div class="entry">
         <div class="entry-header">
-          <strong>${escapeHtml(p.name)}</strong>
+          <h3>${escapeHtml(p.name)}</h3>
           ${p.url ? `<span class="dates">${escapeHtml(p.url)}</span>` : ""}
         </div>
         <ul>
@@ -65,7 +71,7 @@ export function renderResumeHtml(
       (e) => `
       <div class="entry">
         <div class="entry-header">
-          <strong>${escapeHtml(e.institution)}</strong> — ${escapeHtml(e.studyType)} ${escapeHtml(e.area)}
+          <h3>${escapeHtml(e.institution)} — ${escapeHtml(e.studyType)} ${escapeHtml(e.area)}</h3>
           <span class="dates">${escapeHtml(e.startDate)} – ${escapeHtml(e.endDate)}</span>
         </div>
         ${showIndiaExtras && e.score ? `<div class="meta">Percentage / CGPA: ${escapeHtml(e.score)}</div>` : ""}
@@ -90,30 +96,31 @@ export function renderResumeHtml(
 
   const declarationHtml =
     showIndiaExtras && draft.regionExtras?.declaration
-      ? `<section><h2>Declaration</h2><p>${escapeHtml(draft.regionExtras.declaration)}</p></section>`
+      ? `<section aria-label="${escapeHtml(labels.declaration)}"><h2>${escapeHtml(labels.declaration)}</h2><p>${escapeHtml(draft.regionExtras.declaration)}</p></section>`
       : "";
 
   const biodataHtml =
     regionMode === "india_corporate" && draft.regionExtras?.biodata
-      ? `<section><h2>Candidate Details</h2><p>${Object.entries(draft.regionExtras.biodata)
+      ? `<section aria-label="Candidate Details"><h2>Candidate Details</h2><p>${Object.entries(draft.regionExtras.biodata)
           .map(([k, v]) => `<strong>${escapeHtml(k)}:</strong> ${escapeHtml(v)}`)
           .join(" · ")}</p></section>`
       : "";
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="${escapeHtml(language)}">
 <head>
   <meta charset="utf-8" />
   <title>${escapeHtml(draft.basics.name)} — ${escapeHtml(draft.basics.label)}</title>
   <style>
     @page { size: ${regionMode === "eu" || regionMode.startsWith("india") ? "A4" : "Letter"}; margin: 0.6in; }
-    body { font-family: Arial, Helvetica, sans-serif; color: #0B1020; font-size: 10.5pt; line-height: 1.4; margin: 0; }
+    body { font-family: Arial, "Noto Sans Devanagari", Helvetica, sans-serif; color: #0B1020; font-size: 10.5pt; line-height: 1.4; margin: 0; }
     header { border-bottom: 1.5px solid #2B2D6E; padding-bottom: 8px; margin-bottom: 14px; }
     h1 { font-size: 18pt; margin: 0 0 2px; }
+    h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: 0.04em; color: #2B2D6E; border-bottom: 1px solid #E4E7F0; padding-bottom: 2px; margin: 0 0 6px; }
+    h3 { font-size: 10.5pt; margin: 0; font-weight: 700; display: inline; }
     .role { font-size: 11pt; color: #2B2D6E; font-weight: 600; margin: 0 0 4px; }
     .contact { font-size: 9.5pt; color: #5A6178; margin: 0; }
     section { margin-bottom: 12px; }
-    h2 { font-size: 11pt; text-transform: uppercase; letter-spacing: 0.04em; color: #2B2D6E; border-bottom: 1px solid #E4E7F0; padding-bottom: 2px; margin: 0 0 6px; }
     .entry { margin-bottom: 8px; }
     .entry-header { display: flex; justify-content: space-between; gap: 12px; }
     .dates { font-size: 9.5pt; color: #5A6178; }
@@ -124,34 +131,106 @@ export function renderResumeHtml(
   </style>
 </head>
 <body>
+  <main>
   <header>
     <h1>${escapeHtml(draft.basics.name)}</h1>
     <p class="role">${escapeHtml(draft.basics.label)}</p>
     <p class="contact">${[draft.basics.email, draft.basics.phone, draft.basics.location].filter(Boolean).map((v) => escapeHtml(v!)).join(" · ")}</p>
   </header>
-  ${draft.basics.summary ? `<section><h2>Summary</h2><p>${escapeHtml(draft.basics.summary)}</p></section>` : ""}
-  ${workHtml ? `<section><h2>Experience</h2>${workHtml}</section>` : ""}
-  ${projectsHtml ? `<section><h2>Projects</h2>${projectsHtml}</section>` : ""}
-  ${eduHtml ? `<section><h2>Education</h2>${eduHtml}</section>` : ""}
-  ${certsHtml ? `<section><h2>Certifications</h2><ul>${certsHtml}</ul></section>` : ""}
-  ${skillsHtml ? `<section><h2>Skills</h2>${skillsHtml}</section>` : ""}
+  ${draft.basics.summary ? `<section aria-label="${escapeHtml(labels.summary)}"><h2>${escapeHtml(labels.summary)}</h2><p>${escapeHtml(draft.basics.summary)}</p></section>` : ""}
+  ${workHtml ? `<section aria-label="${escapeHtml(labels.experience)}"><h2>${escapeHtml(labels.experience)}</h2>${workHtml}</section>` : ""}
+  ${projectsHtml ? `<section aria-label="${escapeHtml(labels.projects)}"><h2>${escapeHtml(labels.projects)}</h2>${projectsHtml}</section>` : ""}
+  ${eduHtml ? `<section aria-label="${escapeHtml(labels.education)}"><h2>${escapeHtml(labels.education)}</h2>${eduHtml}</section>` : ""}
+  ${certsHtml ? `<section aria-label="${escapeHtml(labels.certifications)}"><h2>${escapeHtml(labels.certifications)}</h2><ul>${certsHtml}</ul></section>` : ""}
+  ${skillsHtml ? `<section aria-label="${escapeHtml(labels.skills)}"><h2>${escapeHtml(labels.skills)}</h2>${skillsHtml}</section>` : ""}
   ${biodataHtml}
   ${declarationHtml}
-  <p class="disclosure">Generated with AI assistance; facts verified by the candidate.</p>
+  <p class="disclosure">${escapeHtml(labels.disclosure)}</p>
+  </main>
 </body>
 </html>`;
+}
+
+export function renderResumeTxt(
+  draft: DraftResume,
+  regionMode: RegionMode,
+  language: SupportedLanguage = "en"
+): string {
+  if (hasUnresolvedProvenance(draft)) {
+    throw new Error("Export blocked: draft contains bullets with unresolved provenance.");
+  }
+  const labels = SECTION_LABELS[language] ?? SECTION_LABELS.en;
+  const showIndiaExtras =
+    regionMode === "india_corporate" || regionMode === "india_campus";
+  const lines: string[] = [
+    draft.basics.name,
+    draft.basics.label,
+    [draft.basics.email, draft.basics.phone, draft.basics.location].filter(Boolean).join(" | "),
+    "",
+  ];
+  if (draft.basics.summary) {
+    lines.push(labels.summary.toUpperCase(), draft.basics.summary, "");
+  }
+  if (draft.work.length > 0) {
+    lines.push(labels.experience.toUpperCase());
+    for (const w of draft.work) {
+      lines.push(`${w.position} — ${w.company} (${w.startDate} – ${w.endDate})`);
+      for (const b of w.bullets) lines.push(`  - ${b.text}`);
+    }
+    lines.push("");
+  }
+  if (draft.projects.length > 0) {
+    lines.push(labels.projects.toUpperCase());
+    for (const p of draft.projects) {
+      lines.push(p.name);
+      for (const b of p.bullets) lines.push(`  - ${b.text}`);
+    }
+    lines.push("");
+  }
+  if (draft.education.length > 0) {
+    lines.push(labels.education.toUpperCase());
+    for (const e of draft.education) {
+      lines.push(
+        `${e.institution} — ${e.studyType} ${e.area} (${e.startDate} – ${e.endDate})${
+          showIndiaExtras && e.score ? ` · ${e.score}` : ""
+        }`
+      );
+    }
+    lines.push("");
+  }
+  if (draft.certificates.length > 0) {
+    lines.push(labels.certifications.toUpperCase());
+    for (const c of draft.certificates.slice(0, 5)) {
+      lines.push(`  - ${c.name}${c.issuer ? ` (${c.issuer})` : ""}`);
+    }
+    lines.push("");
+  }
+  if (draft.skills.length > 0) {
+    lines.push(labels.skills.toUpperCase());
+    for (const s of draft.skills) {
+      lines.push(`${s.category}: ${s.items.join(", ")}`);
+    }
+    lines.push("");
+  }
+  if (showIndiaExtras && draft.regionExtras?.declaration) {
+    lines.push(labels.declaration.toUpperCase(), draft.regionExtras.declaration, "");
+  }
+  lines.push(labels.disclosure);
+  return lines.join("\n");
 }
 
 export async function renderResumePdf(
   draft: DraftResume,
   templateId: string,
-  regionMode: RegionMode
+  regionMode: RegionMode,
+  language: SupportedLanguage = "en",
+  accessible = true
 ): Promise<Buffer> {
   if (hasUnresolvedProvenance(draft)) {
     throw new Error("Export blocked: draft contains bullets with unresolved provenance.");
   }
 
-  const html = renderResumeHtml(draft, templateId, regionMode);
+  const html = renderResumeHtml(draft, templateId, regionMode, language);
   const { chromium } = await import("playwright");
   const browser = await chromium.launch({ headless: true });
   try {
@@ -160,6 +239,7 @@ export async function renderResumePdf(
     const pdfBuffer = await page.pdf({
       format: regionMode === "eu" || regionMode.startsWith("india") ? "A4" : "Letter",
       printBackground: true,
+      tagged: accessible,
     });
     return Buffer.from(pdfBuffer);
   } finally {

@@ -157,12 +157,18 @@ function ApplicationCard({
       </div>
 
       {item.generation_id && (
-        <div className="mt-2 border-t border-border pt-2 text-[11px]">
+        <div className="mt-2 flex items-center justify-between border-t border-border pt-2 text-[11px]">
           <Link
             href={`/generate/${item.generation_id}/cover-letter`}
             className="font-medium text-brand hover:underline"
           >
             {copy.resumeLinkLabel}
+          </Link>
+          <Link
+            href={`/applications/${item.id}/debrief`}
+            className="font-medium text-muted hover:text-ink hover:underline"
+          >
+            Debrief
           </Link>
         </div>
       )}
@@ -261,6 +267,7 @@ export function KanbanBoard({
             applied_on: null,
             next_action_on: nextActionOn || null,
             notes: null,
+            debrief_notes: null,
             created_at: now,
             updated_at: now,
           },

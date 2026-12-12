@@ -6,6 +6,7 @@ import { useReducedMotion } from "motion/react";
 import { HERO_CONTENT } from "@/lib/content";
 import { Button } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
+import { FreeAtsHook } from "@/components/sections/FreeAtsHook";
 
 export function Hero() {
   const prefersReduced = useReducedMotion();
@@ -112,6 +113,7 @@ export function Hero() {
             </div>
 
             <p className="mt-5 text-sm text-muted">{HERO_CONTENT.microTrust}</p>
+            <FreeAtsHook />
           </Reveal>
         </div>
 

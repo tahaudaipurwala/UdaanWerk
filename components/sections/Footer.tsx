@@ -75,7 +75,22 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-border pt-8 text-sm text-muted sm:flex-row sm:items-center">
+        <div className="mt-10 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border pt-6 text-xs text-muted">
+          <span className="font-semibold text-ink">
+            {FOOTER_CONTENT.popularHeading}:
+          </span>
+          {FOOTER_CONTENT.popularExamples.map((item) => (
+            <a
+              key={item.href}
+              href={item.href}
+              className="transition-colors duration-150 hover:text-ink"
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
+
+        <div className="mt-6 flex flex-col items-start justify-between gap-4 border-t border-border pt-8 text-sm text-muted sm:flex-row sm:items-center">
           <p>{FOOTER_CONTENT.copyright}</p>
           <p>{FOOTER_CONTENT.tagline}</p>
         </div>

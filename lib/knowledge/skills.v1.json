@@ -1,0 +1,107 @@
+{
+  "version": "1.0.0",
+  "aliases": {
+    "ml": "machine learning",
+    "k8s": "kubernetes",
+    "pg": "postgresql",
+    "postgres": "postgresql",
+    "ts": "typescript",
+    "js": "javascript",
+    "golang": "go",
+    "react.js": "react",
+    "nextjs": "next.js",
+    "nodejs": "node.js",
+    "otel": "opentelemetry",
+    "a11y": "accessibility"
+  },
+  "taxonomies": {
+    "backend_engineering": {
+      "category": "Backend & Distributed Systems",
+      "skills": [
+        { "key": "go", "label": "Go" },
+        { "key": "typescript", "label": "TypeScript" },
+        { "key": "postgresql", "label": "PostgreSQL" },
+        { "key": "redis", "label": "Redis" },
+        { "key": "kubernetes", "label": "Kubernetes" },
+        { "key": "docker", "label": "Docker" },
+        { "key": "opentelemetry", "label": "OpenTelemetry" },
+        { "key": "grpc", "label": "gRPC" }
+      ]
+    },
+    "frontend_engineering": {
+      "category": "Frontend & Web Platform",
+      "skills": [
+        { "key": "typescript", "label": "TypeScript" },
+        { "key": "react", "label": "React" },
+        { "key": "next.js", "label": "Next.js" },
+        { "key": "tailwind", "label": "Tailwind CSS" },
+        { "key": "accessibility", "label": "WCAG Accessibility" },
+        { "key": "playwright", "label": "Playwright" },
+        { "key": "vitest", "label": "Vitest" }
+      ]
+    },
+    "fullstack_engineering": {
+      "category": "Full Stack Engineering",
+      "skills": [
+        { "key": "typescript", "label": "TypeScript" },
+        { "key": "react", "label": "React" },
+        { "key": "next.js", "label": "Next.js" },
+        { "key": "postgresql", "label": "PostgreSQL" },
+        { "key": "docker", "label": "Docker" },
+        { "key": "ci/cd", "label": "CI/CD" }
+      ]
+    },
+    "data_ml": {
+      "category": "Data & Machine Learning",
+      "skills": [
+        { "key": "python", "label": "Python" },
+        { "key": "sql", "label": "SQL" },
+        { "key": "postgresql", "label": "PostgreSQL" },
+        { "key": "dbt", "label": "dbt" },
+        { "key": "pytorch", "label": "PyTorch" },
+        { "key": "machine learning", "label": "Machine Learning" },
+        { "key": "docker", "label": "Docker" }
+      ]
+    },
+    "devops_sre": {
+      "category": "DevOps & SRE",
+      "skills": [
+        { "key": "kubernetes", "label": "Kubernetes" },
+        { "key": "terraform", "label": "Terraform" },
+        { "key": "docker", "label": "Docker" },
+        { "key": "aws", "label": "AWS" },
+        { "key": "opentelemetry", "label": "OpenTelemetry" },
+        { "key": "ci/cd", "label": "CI/CD" }
+      ]
+    },
+    "product_management": {
+      "category": "Product Management",
+      "skills": [
+        { "key": "sql", "label": "SQL" },
+        { "key": "experimentation", "label": "Experimentation" },
+        { "key": "prd", "label": "PRD Writing" },
+        { "key": "retention", "label": "Retention & Funnel Analysis" }
+      ]
+    },
+    "mobile_engineering": {
+      "category": "Mobile Engineering",
+      "skills": [
+        { "key": "swift", "label": "Swift" },
+        { "key": "kotlin", "label": "Kotlin" },
+        { "key": "typescript", "label": "TypeScript" },
+        { "key": "react", "label": "React Native" },
+        { "key": "ci/cd", "label": "Mobile CI/CD" }
+      ]
+    },
+    "security_engineering": {
+      "category": "Security Engineering",
+      "skills": [
+        { "key": "oauth2", "label": "OAuth2 / OIDC" },
+        { "key": "postgresql", "label": "Row-Level Security" },
+        { "key": "kubernetes", "label": "Kubernetes Security" },
+        { "key": "go", "label": "Go" },
+        { "key": "python", "label": "Python" }
+      ]
+    }
+  }
+}

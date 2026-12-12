@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { normalizeTitle } from "@/lib/pipeline/title-normalizer";
 import type { JSONResume, JSONResumeCertificate, JSONResumeProject, JSONResumeWork, JSONResumeEducation } from "./types";
 import type { GithubSourcePayload, ProjectDraft } from "@/lib/github/transform";
 import type { LinkedInDraft } from "@/lib/linkedin/transform";
@@ -86,7 +87,9 @@ export async function assembleMasterProfile(userId: string): Promise<JSONResume>
       const entry = safeRecord(w as Json);
       return {
         name: safeString(entry["company"] ?? entry["name"]),
-        position: safeString(entry["position"]),
+        position: safeString(entry["position"])
+          ? normalizeTitle(safeString(entry["position"]))
+          : "",
         url: safeString(entry["url"]),
         startDate: safeDate(entry["startDate"] ?? entry["start_date"]),
         endDate: safeDate(entry["endDate"] ?? entry["end_date"]),

@@ -523,6 +523,7 @@ export interface Database {
           applied_on: string | null;
           next_action_on: string | null;
           notes: string | null;
+          debrief_notes: Json | null;
           created_at: string;
           updated_at: string;
         };
@@ -537,6 +538,7 @@ export interface Database {
           applied_on?: string | null;
           next_action_on?: string | null;
           notes?: string | null;
+          debrief_notes?: Json | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -551,6 +553,7 @@ export interface Database {
           applied_on?: string | null;
           next_action_on?: string | null;
           notes?: string | null;
+          debrief_notes?: Json | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -588,6 +591,105 @@ export interface Database {
           draft?: Json;
           unresolved_count?: number;
           created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      skill_evidence: {
+        Row: {
+          id: string;
+          user_id: string;
+          skill_key: string;
+          skill_label: string;
+          evidence_source_id: string | null;
+          evidence_kind: "repo" | "credential" | "achievement" | "manual";
+          strength: number;
+          verified: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          skill_key: string;
+          skill_label: string;
+          evidence_source_id?: string | null;
+          evidence_kind: "repo" | "credential" | "achievement" | "manual";
+          strength: number;
+          verified?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          skill_key?: string;
+          skill_label?: string;
+          evidence_source_id?: string | null;
+          evidence_kind?: "repo" | "credential" | "achievement" | "manual";
+          strength?: number;
+          verified?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      evidence_signals: {
+        Row: {
+          id: string;
+          user_id: string;
+          role_family: string;
+          bullet_id: string;
+          bullet_text: string;
+          weight: number;
+          resonated_count: number;
+          fell_flat_count: number;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          role_family: string;
+          bullet_id: string;
+          bullet_text: string;
+          weight?: number;
+          resonated_count?: number;
+          fell_flat_count?: number;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          role_family?: string;
+          bullet_id?: string;
+          bullet_text?: string;
+          weight?: number;
+          resonated_count?: number;
+          fell_flat_count?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      interview_practice_notes: {
+        Row: {
+          id: string;
+          user_id: string;
+          generation_id: string;
+          question_id: string;
+          notes: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          generation_id: string;
+          question_id: string;
+          notes?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          generation_id?: string;
+          question_id?: string;
+          notes?: string;
           updated_at?: string;
         };
         Relationships: [];

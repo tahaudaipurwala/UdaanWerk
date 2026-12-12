@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { assembleMasterProfile } from "@/lib/assembler";
 import { runGenerationPipeline } from "@/lib/pipeline/runner";
 import { RegionModeSchema } from "@/lib/pipeline/schemas";
+import { deterministicJobPrePass } from "@/lib/pipeline/analyst";
 import type { Json } from "@/lib/supabase/database.types";
 
 const RequestSchema = z.object({
@@ -141,6 +142,13 @@ export async function POST(request: Request) {
           throw new Error(genErr?.message ?? "Failed to create generation record.");
         }
 
+        const preSignals = deterministicJobPrePass(jdText);
+        const { data: signalRows } = await supabase
+          .from("evidence_signals")
+          .select("bullet_id, bullet_text, weight")
+          .eq("user_id", user.id)
+          .eq("role_family", preSignals.roleFamily);
+
         const result = await runGenerationPipeline({
           jdText,
           locale,
@@ -150,6 +158,11 @@ export async function POST(request: Request) {
           masterProfile,
           inventory,
           preferredCredentialIds,
+          evidenceSignals: (signalRows ?? []).map((s) => ({
+            bulletId: s.bullet_id,
+            bulletText: s.bullet_text,
+            weight: Number(s.weight),
+          })),
           onProgress: (ev) => sendEvent("progress", ev),
         });
 

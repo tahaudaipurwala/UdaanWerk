@@ -5,6 +5,8 @@ import { AlertTriangle, BookmarkPlus, CheckCircle2, Download, Loader2, Mail, Spa
 import { Button } from "@/components/ui/Button";
 import { GENERATE_COPY } from "@/lib/copy/generate";
 import { MILESTONE6_COPY } from "@/lib/copy/milestone6";
+import { MILESTONE8_COPY } from "@/lib/copy/milestone8";
+import { LANGUAGE_LABELS, type SupportedLanguage } from "@/lib/pipeline/multilingual";
 import { createApplication } from "@/app/(app)/applications/actions";
 import type {
   AuditReport,
@@ -35,6 +37,7 @@ export function GenerateWorkbench({
   const [jdText, setJdText] = useState("");
   const [templateId, setTemplateId] = useState<string>(GENERATE_COPY.form.templates[0].id);
   const [regionMode, setRegionMode] = useState<RegionMode>(defaultRegion);
+  const [language, setLanguage] = useState<SupportedLanguage>("en");
   const [isRunning, setIsRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [events, setEvents] = useState<PipelineProgressEvent[]>([]);
@@ -161,7 +164,7 @@ export function GenerateWorkbench({
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-3">
             <div>
               <label htmlFor="template-select" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted">
                 {GENERATE_COPY.form.templateLabel}
@@ -193,6 +196,24 @@ export function GenerateWorkbench({
                 {GENERATE_COPY.form.regions.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="language-select" className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted">
+                {MILESTONE8_COPY.generateExtras.languageLabel}
+              </label>
+              <select
+                id="language-select"
+                value={language}
+                onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
+                className={fieldClass}
+              >
+                {(Object.keys(LANGUAGE_LABELS) as SupportedLanguage[]).map((lang) => (
+                  <option key={lang} value={lang}>
+                    {LANGUAGE_LABELS[lang]}
                   </option>
                 ))}
               </select>
@@ -273,25 +294,54 @@ export function GenerateWorkbench({
                       <Mail aria-hidden="true" className="h-4 w-4" />
                       {MILESTONE6_COPY.generateActions.outreachLink}
                     </Button>
+                    <Button
+                      href={`/generate/${generationId}/linkedin`}
+                      variant="outline"
+                      size="sm"
+                    >
+                      {MILESTONE8_COPY.generateExtras.linkedinOptLink}
+                    </Button>
+                    <Button
+                      href={`/generate/${generationId}/interview`}
+                      variant="outline"
+                      size="sm"
+                    >
+                      {MILESTONE8_COPY.generateExtras.mockInterviewLink}
+                    </Button>
+                    <Button
+                      href="/onboard/conversation"
+                      variant="outline"
+                      size="sm"
+                    >
+                      {MILESTONE8_COPY.generateExtras.addBulletLink}
+                    </Button>
                   </>
                 )}
                 {generationId && !hasUnresolved ? (
                   <>
                     <Button
-                      href={`/api/generate/${generationId}/export?format=pdf&region=${regionMode}`}
+                      href={`/api/generate/${generationId}/export?format=pdf&region=${regionMode}&lang=${language}&accessible=1`}
                       variant="primary"
                       size="sm"
                     >
                       <Download aria-hidden="true" className="h-4 w-4" />
-                      {GENERATE_COPY.result.exportPdf}
+                      {MILESTONE8_COPY.generateExtras.accessiblePdf}
                     </Button>
                     <Button
-                      href={`/api/generate/${generationId}/export?format=docx&region=${regionMode}`}
+                      href={`/api/generate/${generationId}/export?format=docx&region=${regionMode}&lang=${language}`}
                       variant="outline"
                       size="sm"
                     >
                       <Download aria-hidden="true" className="h-4 w-4" />
                       {GENERATE_COPY.result.exportDocx}
+                    </Button>
+                    <Button
+                      href={`/api/generate/${generationId}/export?format=txt&region=${regionMode}&lang=${language}`}
+                      variant="outline"
+                      size="sm"
+                    >
+                      <Download aria-hidden="true" className="h-4 w-4" />
+                      {MILESTONE8_COPY.generateExtras.exportTxt}
                     </Button>
                   </>
                 ) : (

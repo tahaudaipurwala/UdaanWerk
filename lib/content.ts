@@ -290,19 +290,19 @@ export const FOOTER_CONTENT = {
     {
       heading: "Product",
       links: [
-        { label: "Features", href: "#features" },
-        { label: "Templates", href: "#how-it-works" },
-        { label: "ATS Checker", href: "#features" },
-        { label: "Pricing", href: "#cta" },
+        { label: "Features", href: "/#features" },
+        { label: "Templates", href: "/templates" },
+        { label: "ATS Checker", href: "/#hero" },
+        { label: "Pricing", href: "/#cta" },
       ],
     },
     {
       heading: "Resources",
       links: [
-        { label: "Resume examples", href: "#hero" },
-        { label: "Career hub", href: "#testimonials" },
-        { label: "Changelog", href: "#features" },
-        { label: "API docs", href: "#faq" },
+        { label: "Resume examples", href: "/examples" },
+        { label: "Career hub", href: "/blog" },
+        { label: "Changelog", href: "/#features" },
+        { label: "API docs", href: "/#faq" },
       ],
     },
     {
@@ -314,6 +314,14 @@ export const FOOTER_CONTENT = {
         { label: "Contact", href: "mailto:hello@udaanwerk.com" },
       ],
     },
+  ],
+  popularHeading: "Popular resume examples",
+  popularExamples: [
+    { label: "Software Engineer", href: "/examples/software-engineer" },
+    { label: "Backend Engineer", href: "/examples/backend-engineer" },
+    { label: "Data Engineer", href: "/examples/data-engineer" },
+    { label: "Product Manager", href: "/examples/product-manager" },
+    { label: "Frontend Engineer", href: "/examples/frontend-engineer" },
   ],
   copyright: "© 2026 UdaanWerk. All rights reserved.",
   tagline: "Made for candidates everywhere — from Bengaluru to Berlin.",
