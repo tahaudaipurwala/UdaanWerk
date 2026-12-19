@@ -1,0 +1,13 @@
+[
+  { "table": "profiles", "purpose": "Account display name, regional mode, locale", "retention": "Until account deletion" },
+  { "table": "master_profiles", "purpose": "Structured JSON Resume profile", "retention": "Until account deletion" },
+  { "table": "sources", "purpose": "Imported GitHub & LinkedIn evidence", "retention": "Until disconnected or deleted" },
+  { "table": "linkedin_uploads", "purpose": "Uploaded LinkedIn PDFs", "retention": "30 days auto-delete" },
+  { "table": "credentials", "purpose": "Certificates and verification URLs", "retention": "Until deleted by user" },
+  { "table": "achievements", "purpose": "Self-logged work achievements", "retention": "Until deleted by user" },
+  { "table": "generations", "purpose": "Tailored resume drafts & ATS scores", "retention": "90 days unless starred" },
+  { "table": "applications", "purpose": "Job application tracker & debriefs", "retention": "Until deleted by user" },
+  { "table": "api_keys", "purpose": "AES-256-GCM encrypted BYOK keys", "retention": "Until revoked or deleted" },
+  { "table": "subscriptions", "purpose": "Stripe plan & billing status", "retention": "7 years for tax/billing compliance" },
+  { "table": "dsar_requests", "purpose": "Privacy export & deletion audit log", "retention": "3 years compliance audit" }
+]

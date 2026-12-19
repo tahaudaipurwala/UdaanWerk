@@ -6,6 +6,8 @@ import { assembleMasterProfile } from "@/lib/assembler";
 import { runGenerationPipeline } from "@/lib/pipeline/runner";
 import { RegionModeSchema } from "@/lib/pipeline/schemas";
 import { deterministicJobPrePass } from "@/lib/pipeline/analyst";
+import { checkGenerationQuota } from "@/lib/billing/limits";
+import { estimateCostUsd } from "@/lib/billing/costs";
 import type { Json } from "@/lib/supabase/database.types";
 
 const RequestSchema = z.object({
@@ -60,9 +62,10 @@ export async function POST(request: Request) {
     .eq("user_id", user.id)
     .gte("created_at", monthStart.toISOString());
 
-  if ((monthlyCount ?? 0) >= 3) {
+  const quota = checkGenerationQuota("free", monthlyCount ?? 0);
+  if (!quota.allowed) {
     return NextResponse.json(
-      { error: "Free-tier monthly limit reached (3 generations/month)." },
+      { error: `Free-tier monthly limit reached (${quota.limit} generations/month).` },
       { status: 429 }
     );
   }
@@ -183,6 +186,11 @@ export async function POST(request: Request) {
               provenance: result.draft.provenance as unknown as Json,
               model: result.tokenUsage.model,
               token_usage: result.tokenUsage as unknown as Json,
+              cost_usd_estimate: estimateCostUsd(
+                result.tokenUsage.provider,
+                result.tokenUsage.inputTokens,
+                result.tokenUsage.outputTokens
+              ),
             })
             .eq("id", genRow.id),
         ]);

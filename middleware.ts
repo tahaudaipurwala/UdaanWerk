@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import type { Database } from "@/lib/supabase/database.types";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
@@ -9,7 +10,19 @@ const PROTECTED_PREFIXES = [
   "/applications",
   "/settings",
   "/onboarding",
+  "/onboard",
+  "/org",
+  "/watchlist",
+  "/admin",
 ] as const;
+
+export function getRateLimitForMutation(pathname: string): number | null {
+  if (pathname.startsWith("/api/generate")) return 10;
+  if (pathname.startsWith("/api/v1")) return 60;
+  if (pathname.startsWith("/settings/developer") || pathname.startsWith("/settings/keys")) return 5;
+  if (pathname.startsWith("/profile")) return 30;
+  return null;
+}
 
 function isProtectedPath(pathname: string): boolean {
   return PROTECTED_PREFIXES.some(
@@ -18,6 +31,20 @@ function isProtectedPath(pathname: string): boolean {
 }
 
 export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  const isMutating = ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
+  const limit = isMutating ? getRateLimitForMutation(pathname) : null;
+  if (limit !== null) {
+    const clientIp = request.headers.get("x-forwarded-for") ?? "local";
+    const rate = checkRateLimit(`mw:${clientIp}:${pathname}`, limit, 60_000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: `Rate limit exceeded (${limit}/min).` },
+        { status: 429 }
+      );
+    }
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -57,13 +84,23 @@ export async function middleware(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const { pathname } = request.nextUrl;
-
   if (!user && isProtectedPath(pathname)) {
     const signInUrl = request.nextUrl.clone();
     signInUrl.pathname = "/sign-in";
     signInUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(signInUrl);
+  }
+
+  if (user && pathname.startsWith("/admin")) {
+    const allowlist = (process.env.ADMIN_EMAILS ?? "")
+      .split(",")
+      .map((e) => e.trim().toLowerCase())
+      .filter(Boolean);
+    if (!user.email || !allowlist.includes(user.email.toLowerCase())) {
+      const dash = request.nextUrl.clone();
+      dash.pathname = "/dashboard";
+      return NextResponse.redirect(dash);
+    }
   }
 
   if (user && pathname === "/sign-in") {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle, BookmarkPlus, CheckCircle2, Download, Loader2, Mail, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { GENERATE_COPY } from "@/lib/copy/generate";
@@ -49,6 +49,19 @@ export function GenerateWorkbench({
   const [activeTab, setActiveTab] = useState<ResultTab>("parser");
   const [addedKeywords, setAddedKeywords] = useState<string[]>([]);
   const [tracked, setTracked] = useState(false);
+  const [isLocalMode, setIsLocalMode] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("udaanwerk_local_mode_prefs");
+      if (raw) {
+        const parsed = JSON.parse(raw) as { enabled?: boolean };
+        setIsLocalMode(Boolean(parsed.enabled));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }, []);
 
   const handleTrackApplication = async () => {
     if (!generationId || tracked) return;
@@ -261,9 +274,16 @@ export function GenerateWorkbench({
           {/* Left: Resume Preview */}
           <div className="space-y-4 lg:col-span-7">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-lg font-bold text-ink">
-                {GENERATE_COPY.result.previewHeading}
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-lg font-bold text-ink">
+                  {GENERATE_COPY.result.previewHeading}
+                </h2>
+                {isLocalMode && (
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                    Local
+                  </span>
+                )}
+              </div>
               <div className="flex flex-wrap items-center gap-2">
                 {generationId && (
                   <>

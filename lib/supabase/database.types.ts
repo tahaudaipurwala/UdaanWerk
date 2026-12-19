@@ -285,6 +285,9 @@ export interface Database {
           provenance: Json | null;
           model: string | null;
           token_usage: Json | null;
+          export_permission: boolean;
+          cost_usd_estimate: number;
+          starred: boolean;
           created_at: string;
         };
         Insert: {
@@ -298,6 +301,9 @@ export interface Database {
           provenance?: Json | null;
           model?: string | null;
           token_usage?: Json | null;
+          export_permission?: boolean;
+          cost_usd_estimate?: number;
+          starred?: boolean;
           created_at?: string;
         };
         Update: {
@@ -311,6 +317,9 @@ export interface Database {
           provenance?: Json | null;
           model?: string | null;
           token_usage?: Json | null;
+          export_permission?: boolean;
+          cost_usd_estimate?: number;
+          starred?: boolean;
           created_at?: string;
         };
         Relationships: [
@@ -691,6 +700,414 @@ export interface Database {
           question_id?: string;
           notes?: string;
           updated_at?: string;
+        };
+        Relationships: [];
+      };
+      organizations: {
+        Row: {
+          id: string;
+          name: string;
+          plan: "free" | "campus" | "pro";
+          seat_limit: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          plan?: "free" | "campus" | "pro";
+          seat_limit?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          plan?: "free" | "campus" | "pro";
+          seat_limit?: number;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      org_members: {
+        Row: {
+          id: string;
+          org_id: string;
+          user_id: string | null;
+          email: string;
+          display_name: string;
+          role: "owner" | "coach" | "member";
+          target_role_family: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          org_id: string;
+          user_id?: string | null;
+          email: string;
+          display_name: string;
+          role?: "owner" | "coach" | "member";
+          target_role_family?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          org_id?: string;
+          user_id?: string | null;
+          email?: string;
+          display_name?: string;
+          role?: "owner" | "coach" | "member";
+          target_role_family?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      review_comments: {
+        Row: {
+          id: string;
+          org_id: string;
+          generation_id: string;
+          author_user_id: string;
+          member_user_id: string;
+          comment: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          org_id: string;
+          generation_id: string;
+          author_user_id: string;
+          member_user_id: string;
+          comment: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          org_id?: string;
+          generation_id?: string;
+          author_user_id?: string;
+          member_user_id?: string;
+          comment?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      watchlist: {
+        Row: {
+          id: string;
+          user_id: string;
+          company_name: string;
+          careers_url: string;
+          notes: string | null;
+          last_checked_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          company_name: string;
+          careers_url: string;
+          notes?: string | null;
+          last_checked_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          company_name?: string;
+          careers_url?: string;
+          notes?: string | null;
+          last_checked_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      watchlist_events: {
+        Row: {
+          id: string;
+          watchlist_id: string;
+          kind: "funding" | "hiring_post" | "leadership_change" | "layoffs" | "other";
+          source_url: string;
+          summary: string;
+          occurred_on: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          watchlist_id: string;
+          kind: "funding" | "hiring_post" | "leadership_change" | "layoffs" | "other";
+          source_url: string;
+          summary: string;
+          occurred_on?: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          watchlist_id?: string;
+          kind?: "funding" | "hiring_post" | "leadership_change" | "layoffs" | "other";
+          source_url?: string;
+          summary?: string;
+          occurred_on?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      custom_domains: {
+        Row: {
+          id: string;
+          user_id: string;
+          domain: string;
+          slug: string;
+          verified: boolean;
+          verification_token: string;
+          verified_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          domain: string;
+          slug: string;
+          verified?: boolean;
+          verification_token: string;
+          verified_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          domain?: string;
+          slug?: string;
+          verified?: boolean;
+          verification_token?: string;
+          verified_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      api_tokens: {
+        Row: {
+          id: string;
+          user_id: string;
+          name: string;
+          token_hash: string;
+          token_prefix: string;
+          revoked_at: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          name: string;
+          token_hash: string;
+          token_prefix: string;
+          revoked_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          name?: string;
+          token_hash?: string;
+          token_prefix?: string;
+          revoked_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      webhook_endpoints: {
+        Row: {
+          id: string;
+          user_id: string;
+          url: string;
+          secret_hash: string;
+          active: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          url: string;
+          secret_hash: string;
+          active?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          url?: string;
+          secret_hash?: string;
+          active?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      subscriptions: {
+        Row: {
+          id: string;
+          user_id: string;
+          stripe_customer_id: string | null;
+          stripe_subscription_id: string | null;
+          plan: "free" | "pro" | "team";
+          status: "active" | "past_due" | "canceled" | "trialing";
+          seats: number;
+          current_period_end: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          stripe_customer_id?: string | null;
+          stripe_subscription_id?: string | null;
+          plan?: "free" | "pro" | "team";
+          status?: "active" | "past_due" | "canceled" | "trialing";
+          seats?: number;
+          current_period_end?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          stripe_customer_id?: string | null;
+          stripe_subscription_id?: string | null;
+          plan?: "free" | "pro" | "team";
+          status?: "active" | "past_due" | "canceled" | "trialing";
+          seats?: number;
+          current_period_end?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      dsar_requests: {
+        Row: {
+          id: string;
+          user_id: string;
+          kind: "export" | "delete";
+          status: "pending" | "confirmed" | "completed";
+          confirm_token: string | null;
+          created_at: string;
+          completed_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          kind: "export" | "delete";
+          status?: "pending" | "confirmed" | "completed";
+          confirm_token?: string | null;
+          created_at?: string;
+          completed_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          kind?: "export" | "delete";
+          status?: "pending" | "confirmed" | "completed";
+          confirm_token?: string | null;
+          created_at?: string;
+          completed_at?: string | null;
+        };
+        Relationships: [];
+      };
+      funnel_events: {
+        Row: {
+          id: number;
+          user_id: string;
+          step: string;
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: {
+          id?: number;
+          user_id: string;
+          step: string;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          user_id?: string;
+          step?: string;
+          metadata?: Json;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      feedback: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          route: string;
+          last_action: string | null;
+          message: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          route: string;
+          last_action?: string | null;
+          message: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string | null;
+          route?: string;
+          last_action?: string | null;
+          message?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      feature_flags: {
+        Row: {
+          key: string;
+          enabled: boolean;
+          rollout_pct: number;
+          user_allowlist: string[];
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          key: string;
+          enabled?: boolean;
+          rollout_pct?: number;
+          user_allowlist?: string[];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          key?: string;
+          enabled?: boolean;
+          rollout_pct?: number;
+          user_allowlist?: string[];
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      experiment_assignments: {
+        Row: {
+          id: string;
+          user_id: string;
+          experiment_key: string;
+          variant: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          experiment_key: string;
+          variant: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          experiment_key?: string;
+          variant?: string;
+          created_at?: string;
         };
         Relationships: [];
       };
