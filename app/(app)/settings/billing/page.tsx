@@ -8,6 +8,8 @@ import {
   buildStripeCheckoutRedirect,
   buildStripePortalRedirect,
 } from "@/lib/billing/stripe";
+import { CancelSubscriptionButton } from "@/components/billing/CancelSubscriptionButton";
+import { MILESTONE13_COPY } from "@/lib/copy/milestone13";
 
 export const dynamic = "force-dynamic";
 
@@ -18,12 +20,20 @@ export default async function BillingSettingsPage() {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data: sub } = await supabase
-    .from("subscriptions")
-    .select("*")
-    .eq("user_id", user.id)
-    .maybeSingle();
+  const [subRes, profileRes, genCountRes] = await Promise.all([
+    supabase.from("subscriptions").select("*").eq("user_id", user.id).maybeSingle(),
+    supabase
+      .from("profiles")
+      .select("referral_code, trial_ends_at")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("generations")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id),
+  ]);
 
+  const sub = subRes.data;
   const resolved = resolveEffectivePlan({
     plan: (sub?.plan as PlanId | undefined) ?? "free",
     status: sub?.status ?? "active",
@@ -31,6 +41,19 @@ export default async function BillingSettingsPage() {
   });
 
   const planSpec = PLANS[resolved.effectivePlan];
+  const referralCode = profileRes.data?.referral_code ?? user.id.slice(0, 8);
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://udaanwerk.com";
+  const referralLink = `${appUrl}/sign-in?ref=${referralCode}`;
+
+  const trialDaysLeft = profileRes.data?.trial_ends_at
+    ? Math.max(
+        0,
+        Math.ceil(
+          (new Date(profileRes.data.trial_ends_at).getTime() - Date.now()) /
+            (24 * 60 * 60 * 1000)
+        )
+      )
+    : null;
 
   return (
     <section className="space-y-6">
@@ -39,13 +62,21 @@ export default async function BillingSettingsPage() {
         Settings
       </Link>
 
-      <div>
-        <h1 className="text-[26px] font-bold tracking-[-0.02em] text-ink">
-          Billing &amp; Plan
-        </h1>
-        <p className="mt-1 text-sm text-muted">
-          USD pricing · Upgrade or manage your subscription via Stripe.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-[26px] font-bold tracking-[-0.02em] text-ink">
+            Billing &amp; Plan
+          </h1>
+          <p className="mt-1 text-sm text-muted">
+            USD pricing · Upgrade, cancel in 2 clicks, or manage via Stripe Portal.
+          </p>
+        </div>
+
+        {trialDaysLeft !== null && trialDaysLeft > 0 && (
+          <span className="rounded-full bg-brand/10 px-3 py-1 text-xs font-semibold text-brand">
+            Trial: {trialDaysLeft}d left
+          </span>
+        )}
       </div>
 
       {resolved.inGracePeriod && (
@@ -64,8 +95,11 @@ export default async function BillingSettingsPage() {
             <p className="text-2xl font-bold text-ink">
               {planSpec.name} (${planSpec.priceMonthlyUsd}/mo)
             </p>
+            <p className="mt-1 text-xs text-muted">
+              Used: {genCountRes.count ?? 0} total generations
+            </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {resolved.effectivePlan === "free" ? (
               <>
                 <Button href={buildStripeCheckoutRedirect("pro", 1)} variant="primary" size="sm">
@@ -76,12 +110,24 @@ export default async function BillingSettingsPage() {
                 </Button>
               </>
             ) : (
-              <Button href={buildStripePortalRedirect()} variant="outline" size="sm">
-                Manage in Stripe Portal
-              </Button>
+              <>
+                <Button href={buildStripePortalRedirect()} variant="outline" size="sm">
+                  Manage in Stripe Portal
+                </Button>
+                <CancelSubscriptionButton isCanceled={sub?.status === "canceled"} />
+              </>
             )}
           </div>
         </div>
+      </div>
+
+      {/* Single referral code UI */}
+      <div className="rounded-[16px] border border-border bg-surface p-6 shadow-[var(--shadow-card)] space-y-2">
+        <h2 className="text-sm font-bold text-ink">{MILESTONE13_COPY.billing.referralHeading}</h2>
+        <p className="text-xs text-muted">{MILESTONE13_COPY.billing.referralHint}</p>
+        <code className="block rounded-[10px] border border-border bg-surface-alt px-3.5 py-2 text-xs text-ink">
+          {referralLink}
+        </code>
       </div>
     </section>
   );

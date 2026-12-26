@@ -41,6 +41,12 @@ export interface Database {
           region_mode: RegionMode | null;
           locale: string;
           onboarded_at: string | null;
+          last_visited_at: string;
+          email_unsubscribed: boolean;
+          unsubscribe_token: string | null;
+          referral_code: string | null;
+          trial_started_at: string | null;
+          trial_ends_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -51,6 +57,12 @@ export interface Database {
           region_mode?: RegionMode | null;
           locale?: string;
           onboarded_at?: string | null;
+          last_visited_at?: string;
+          email_unsubscribed?: boolean;
+          unsubscribe_token?: string | null;
+          referral_code?: string | null;
+          trial_started_at?: string | null;
+          trial_ends_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -61,6 +73,12 @@ export interface Database {
           region_mode?: RegionMode | null;
           locale?: string;
           onboarded_at?: string | null;
+          last_visited_at?: string;
+          email_unsubscribed?: boolean;
+          unsubscribe_token?: string | null;
+          referral_code?: string | null;
+          trial_started_at?: string | null;
+          trial_ends_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -1040,6 +1058,8 @@ export interface Database {
           route: string;
           last_action: string | null;
           message: string;
+          category: string | null;
+          count_toward_m11: boolean;
           created_at: string;
         };
         Insert: {
@@ -1056,6 +1076,8 @@ export interface Database {
           route?: string;
           last_action?: string | null;
           message?: string;
+          category?: string | null;
+          count_toward_m11?: boolean;
           created_at?: string;
         };
         Relationships: [];
@@ -1107,6 +1129,168 @@ export interface Database {
           user_id?: string;
           experiment_key?: string;
           variant?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      reengagement_log: {
+        Row: {
+          id: string;
+          user_id: string;
+          stage: "day3" | "day7" | "day14" | "day30";
+          sent_at: string;
+          stopped_at: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          stage: "day3" | "day7" | "day14" | "day30";
+          sent_at?: string;
+          stopped_at?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          stage?: "day3" | "day7" | "day14" | "day30";
+          sent_at?: string;
+          stopped_at?: string | null;
+        };
+        Relationships: [];
+      };
+      referrals: {
+        Row: {
+          id: string;
+          referrer_user_id: string;
+          referred_user_id: string;
+          activated_at: string | null;
+          reward_granted: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          referrer_user_id: string;
+          referred_user_id: string;
+          activated_at?: string | null;
+          reward_granted?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          referrer_user_id?: string;
+          referred_user_id?: string;
+          activated_at?: string | null;
+          reward_granted?: boolean;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      paywall_objections: {
+        Row: {
+          id: string;
+          user_id: string;
+          moment: string;
+          reason: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          moment: string;
+          reason: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          moment?: string;
+          reason?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      session_notes: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          observer_email: string;
+          route: string;
+          friction_point: string;
+          verbatim_quote: string;
+          severity: "blocker" | "friction" | "nit";
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          observer_email: string;
+          route: string;
+          friction_point: string;
+          verbatim_quote: string;
+          severity: "blocker" | "friction" | "nit";
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string | null;
+          observer_email?: string;
+          route?: string;
+          friction_point?: string;
+          verbatim_quote?: string;
+          severity?: "blocker" | "friction" | "nit";
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      support_threads: {
+        Row: {
+          id: string;
+          user_id: string | null;
+          subject: string;
+          category: "onboarding" | "output_quality" | "bug" | "feature_request" | "billing" | "other";
+          status: "open" | "answered" | "closed";
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          subject: string;
+          category?: "onboarding" | "output_quality" | "bug" | "feature_request" | "billing" | "other";
+          status?: "open" | "answered" | "closed";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string | null;
+          subject?: string;
+          category?: "onboarding" | "output_quality" | "bug" | "feature_request" | "billing" | "other";
+          status?: "open" | "answered" | "closed";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      support_messages: {
+        Row: {
+          id: number;
+          thread_id: string;
+          direction: "inbound" | "outbound";
+          body: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: number;
+          thread_id: string;
+          direction: "inbound" | "outbound";
+          body: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: number;
+          thread_id?: string;
+          direction?: "inbound" | "outbound";
+          body?: string;
           created_at?: string;
         };
         Relationships: [];

@@ -2,7 +2,14 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { CompletenessBar } from "@/app/(app)/profile/_components/CompletenessBar";
 import { AchievementNudgeToast } from "@/components/dashboard/AchievementNudgeToast";
+import { SinceLastVisitCard } from "@/components/dashboard/SinceLastVisitCard";
+import { ScoreSparkline } from "@/components/dashboard/ScoreSparkline";
 import { MILESTONE6_COPY } from "@/lib/copy/milestone6";
+import { MILESTONE12_COPY } from "@/lib/copy/milestone12";
+import {
+  buildSinceLastVisitSummary,
+  computeConsecutiveWeekStreak,
+} from "@/lib/retention/what-changed";
 import type { ApplicationStatus } from "@/lib/supabase/database.types";
 
 export const dynamic = "force-dynamic";
@@ -15,9 +22,10 @@ export default async function DashboardPage() {
   if (!user) return null;
 
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const ninetyDaysAgo = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
 
   const [
+    profileRes,
     sourcesRes,
     credsRes,
     achsRes,
@@ -25,9 +33,18 @@ export default async function DashboardPage() {
     generationsRes,
     applicationsRes,
   ] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("last_visited_at")
+      .eq("id", user.id)
+      .maybeSingle(),
     supabase.from("sources").select("kind").eq("user_id", user.id),
     supabase.from("credentials").select("id", { count: "exact", head: true }).eq("user_id", user.id),
-    supabase.from("achievements").select("id", { count: "exact", head: true }).eq("user_id", user.id),
+    supabase
+      .from("achievements")
+      .select("id, occurred_on, created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false }),
     supabase
       .from("achievements")
       .select("id", { count: "exact", head: true })
@@ -35,11 +52,13 @@ export default async function DashboardPage() {
       .gte("created_at", sevenDaysAgo),
     supabase
       .from("generations")
-      .select("id, score, provenance, created_at, jobs(title)")
+      .select("id, score, template_id, starred, provenance, created_at, jobs(title)")
       .eq("user_id", user.id)
       .eq("status", "complete")
+      .gte("created_at", ninetyDaysAgo)
+      .order("starred", { ascending: false })
       .order("created_at", { ascending: false })
-      .limit(10),
+      .limit(20),
     supabase
       .from("applications")
       .select("id, company, role, status, next_action_on, updated_at")
@@ -47,17 +66,36 @@ export default async function DashboardPage() {
       .order("updated_at", { ascending: false }),
   ]);
 
+  const lastVisitedAt = profileRes.data?.last_visited_at ?? new Date().toISOString();
+  // Record current visit timestamp for next return
+  await supabase
+    .from("profiles")
+    .update({ last_visited_at: new Date().toISOString() })
+    .eq("id", user.id);
+
   const sources = sourcesRes.data ?? [];
+  const allAchs = achsRes.data ?? [];
   const completedSections = [
     sources.some((s) => s.kind === "github"),
     sources.some((s) => s.kind === "linkedin_pdf"),
     (credsRes.count ?? 0) > 0,
-    (achsRes.count ?? 0) > 0,
+    allAchs.length > 0,
   ].filter(Boolean).length;
   const completenessPercent = Math.round((completedSections / 4) * 100);
 
   const generations = generationsRes.data ?? [];
   const applications = applicationsRes.data ?? [];
+
+  const sinceLastVisit = buildSinceLastVisitSummary({
+    lastVisitedAt,
+    roleFamily: "backend_engineering",
+    generations,
+    applications,
+  });
+
+  const streak = computeConsecutiveWeekStreak(
+    allAchs.map((a) => a.occurred_on ?? a.created_at)
+  );
 
   const readyToApply = generations.filter((g) => {
     const prov = Array.isArray(g.provenance)
@@ -66,10 +104,6 @@ export default async function DashboardPage() {
     const allResolved = prov.length > 0 && prov.every((p) => !p.unresolved);
     return (g.score ?? 0) >= 80 && allResolved;
   });
-
-  const dueToday = applications.filter(
-    (a) => a.next_action_on && a.next_action_on <= todayStr
-  );
 
   const statusCounts: Record<ApplicationStatus, number> = {
     saved: 0,
@@ -98,7 +132,16 @@ export default async function DashboardPage() {
         <p className="mt-1 text-sm text-muted">{copy.subheading}</p>
       </div>
 
+      {/* Single consolidated "Since your last visit" card */}
+      <SinceLastVisitCard summary={sinceLastVisit} />
+
       <AchievementNudgeToast shouldShow={showNudge} />
+
+      {streak.showStreak && (
+        <p className="rounded-[12px] border border-border bg-surface px-4 py-2.5 text-xs font-medium text-ink">
+          {MILESTONE12_COPY.streak.summary(streak.totalAchievements, streak.consecutiveWeeks)}
+        </p>
+      )}
 
       <CompletenessBar
         percent={completenessPercent}
@@ -106,31 +149,15 @@ export default async function DashboardPage() {
         totalCount={4}
       />
 
-      {/* Today & Needs Action */}
-      <div className="rounded-[16px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
-          {copy.todayStripTitle}
-        </h2>
-        {dueToday.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">{copy.todayEmpty}</p>
-        ) : (
-          <ul className="mt-3 space-y-2">
-            {dueToday.map((a) => (
-              <li
-                key={a.id}
-                className="flex items-center justify-between rounded-[12px] border border-amber-200 bg-amber-50/70 px-3.5 py-2 text-sm"
-              >
-                <span className="font-medium text-ink">
-                  {a.role} — {a.company}
-                </span>
-                <span className="text-xs font-semibold text-amber-800">
-                  {a.next_action_on}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+      <ScoreSparkline
+        initialPoints={generations.map((g) => ({
+          id: g.id,
+          score: g.score ?? 0,
+          templateId: g.template_id ?? "plain-ats",
+          starred: g.starred,
+          createdAt: g.created_at,
+        }))}
+      />
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Ready to apply */}
@@ -194,29 +221,6 @@ export default async function DashboardPage() {
             ))}
           </div>
         </div>
-      </div>
-
-      {/* Recent activity */}
-      <div className="rounded-[16px] border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">
-          {copy.activityTitle}
-        </h2>
-        {generations.length === 0 && applications.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">{copy.activityEmpty}</p>
-        ) : (
-          <ul className="mt-3 space-y-2 text-sm text-ink">
-            {applications.slice(0, 4).map((a) => (
-              <li key={a.id} className="flex justify-between border-b border-border/60 pb-2 last:border-0">
-                <span>
-                  {a.role} @ {a.company} ({MILESTONE6_COPY.applications.statuses[a.status]})
-                </span>
-                <span className="text-xs text-muted">
-                  {new Date(a.updated_at).toLocaleDateString()}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
     </section>
   );

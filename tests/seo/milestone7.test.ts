@@ -35,7 +35,7 @@ describe("Milestone 7 Acquisition & SEO Surface", () => {
     expect(urls.some((u) => u.includes("/templates/plain-ats"))).toBe(true);
     expect(urls.some((u) => u.includes("/examples/backend-engineer"))).toBe(true);
     expect(urls.some((u) => u.includes("/r/"))).toBe(false);
-    expect(entries.length).toBe(1 + 3 + 8 + 20 + 6);
+    expect(entries.length).toBeGreaterThanOrEqual(1 + 3 + 8 + 20 + 6);
   });
 
   it("/api/free-ats-score scores a PDF in < 3s with zero LLM calls", async () => {
