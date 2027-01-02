@@ -15,6 +15,7 @@ import type {
   RegionMode,
 } from "@/lib/pipeline/schemas";
 import type { PipelineProgressEvent } from "@/lib/pipeline/runner";
+import type { TokenBudgetStatus } from "@/lib/ai/router";
 
 interface PreviousGenerationSummary {
   score: number | null;
@@ -24,6 +25,7 @@ interface PreviousGenerationSummary {
 interface GenerateWorkbenchProps {
   defaultRegion: RegionMode;
   locale: string;
+  tokenBudget?: TokenBudgetStatus;
   previousGeneration: PreviousGenerationSummary | null;
 }
 
@@ -32,6 +34,7 @@ type ResultTab = "parser" | "keywords" | "provenance" | "diff";
 export function GenerateWorkbench({
   defaultRegion,
   locale,
+  tokenBudget,
   previousGeneration,
 }: GenerateWorkbenchProps) {
   const [jdText, setJdText] = useState("");
@@ -233,19 +236,40 @@ export function GenerateWorkbench({
             </div>
           </div>
 
+          {tokenBudget?.warning80 && !tokenBudget.exhausted && (
+            <div className="rounded-[12px] border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+              Free-tier token budget is {tokenBudget.usagePct}% used ({tokenBudget.usedTokens.toLocaleString()} / {tokenBudget.budgetTokens.toLocaleString()} tokens). Cache hits never count toward your budget.
+            </div>
+          )}
+
+          {tokenBudget?.exhausted && (
+            <div role="alert" className="rounded-[12px] border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-900">
+              Free-tier monthly token budget reached — upgrade or wait until next month.
+            </div>
+          )}
+
           {error && (
             <p role="alert" className="text-sm font-medium text-accent-600">
               {error}
             </p>
           )}
 
-          <Button type="submit" variant="primary" size="lg" disabled={isRunning || jdText.trim().length < 40}>
+          <Button
+            type="submit"
+            variant="primary"
+            size="lg"
+            disabled={isRunning || jdText.trim().length < 40 || Boolean(tokenBudget?.exhausted)}
+          >
             {isRunning ? (
               <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
             ) : (
               <Sparkles aria-hidden="true" className="h-4 w-4" />
             )}
-            {isRunning ? GENERATE_COPY.form.generatingButton : GENERATE_COPY.form.generateButton}
+            {tokenBudget?.exhausted
+              ? "Upgrade or wait until next month"
+              : isRunning
+                ? GENERATE_COPY.form.generatingButton
+                : GENERATE_COPY.form.generateButton}
           </Button>
         </div>
       </form>

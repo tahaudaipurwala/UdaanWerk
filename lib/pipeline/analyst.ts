@@ -143,6 +143,25 @@ export function deterministicJobPrePass(jdText: string): JobSignalOutput {
   });
 }
 
+/**
+ * Detects conflicting role or seniority signals from the deterministic pass.
+ * LLM classification is only invoked when this returns true.
+ */
+export function hasConflictingSignals(
+  deterministic: JobSignalOutput,
+  jdText: string
+): boolean {
+  const matchedFamilies = ROLE_PATTERNS.filter((p) => p.terms.test(jdText)).length;
+  if (matchedFamilies >= 2) return true;
+  if (
+    deterministic.seniority === "mid" &&
+    /\b(I\/II|all levels|generalist|flexible level)\b/i.test(jdText)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export async function runJobSignalAnalyst(
   jdText: string,
   locale = "en-US",
@@ -151,7 +170,7 @@ export async function runJobSignalAnalyst(
   const parsedInput = JobSignalInputSchema.parse({ jdText, locale });
   const deterministic = deterministicJobPrePass(parsedInput.jdText);
 
-  if (!classifyFn) {
+  if (!classifyFn || !hasConflictingSignals(deterministic, parsedInput.jdText)) {
     return deterministic;
   }
 

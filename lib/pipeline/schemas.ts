@@ -249,6 +249,15 @@ export const CorrectionInstructionsSchema = z.object({
   formattingFixes: z.array(z.string()),
 });
 
+export const StageTokenBreakdownSchema = z.object({
+  stage: z.enum(["analyst", "writer", "auditor"]),
+  model: z.string(),
+  inputTokens: z.number().int().nonnegative(),
+  outputTokens: z.number().int().nonnegative(),
+  cacheHit: z.boolean(),
+  costUsd: z.number().nonnegative(),
+});
+
 export const TokenUsageSchema = z.object({
   provider: z.enum(["system", "gemini", "openai", "anthropic"]),
   model: z.string(),
@@ -256,6 +265,10 @@ export const TokenUsageSchema = z.object({
   outputTokens: z.number().int().nonnegative(),
   writingCalls: z.number().int().min(0).max(3),
   auditingCalls: z.number().int().min(0).max(2),
+  totalLlmCalls: z.number().int().min(0).max(5).optional(),
+  cacheHits: z.number().int().min(0).optional(),
+  cacheSavedTokens: z.number().int().min(0).optional(),
+  stageBreakdown: z.array(StageTokenBreakdownSchema).optional(),
 });
 
 export type RegionMode = z.infer<typeof RegionModeSchema>;

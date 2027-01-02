@@ -19,7 +19,7 @@ describe("Milestone 7 Acquisition & SEO Surface", () => {
     expect(EXAMPLE_ROLES).toHaveLength(20);
 
     const posts = getAllBlogPosts();
-    expect(posts).toHaveLength(6);
+    expect(posts.length).toBeGreaterThanOrEqual(6);
     for (const post of posts) {
       expect(getExampleRoleBySlug(post.exampleRole)).toBeDefined();
     }

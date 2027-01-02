@@ -10,7 +10,9 @@ import {
   buildRoleExampleSamples,
   getExampleRoleBySlug,
 } from "@/lib/examples/roles";
-import { getTemplateById } from "@/lib/templates/registry";
+import { getTemplateById, TEMPLATE_REGISTRY } from "@/lib/templates/registry";
+import { PROGRAMMATIC_TEMPLATE_IDS } from "@/lib/seo/programmatic";
+import { getAllBlogPosts } from "@/lib/blog/posts";
 import { SEO_COPY } from "@/lib/copy/seo";
 import { SITE_META } from "@/lib/content";
 
@@ -92,6 +94,9 @@ export default async function RoleExamplePage({
             <Button href="/templates" variant="outline" size="md">
               {SEO_COPY.examples.browseTemplatesCta}
             </Button>
+            <Button href="/ats-score" variant="outline" size="md">
+              Check your Free ATS Score
+            </Button>
           </div>
         </header>
 
@@ -168,6 +173,51 @@ export default async function RoleExamplePage({
                 <p className="mt-1.5 text-sm text-muted">{f.answer}</p>
               </div>
             ))}
+          </div>
+        </section>
+
+        {/* Role Hub Links: 5 Template Variants + 3 Relevant Blog Posts */}
+        <section className="mt-14 grid gap-8 md:grid-cols-2">
+          <div className="rounded-[16px] border border-border bg-surface p-6 shadow-[var(--shadow-card)]">
+            <h2 className="text-lg font-bold text-ink">
+              {role.title} Template Variants
+            </h2>
+            <ul className="mt-3 space-y-2 text-sm">
+              {PROGRAMMATIC_TEMPLATE_IDS.map((tid) => {
+                const tpl = TEMPLATE_REGISTRY.find((t) => t.id === tid);
+                if (!tpl) return null;
+                return (
+                  <li key={tid}>
+                    <Link
+                      href={`/examples/${role.slug}/${tid}`}
+                      className="font-medium text-brand hover:underline"
+                    >
+                      {role.title} — {tpl.name} →
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          <div className="rounded-[16px] border border-border bg-surface p-6 shadow-[var(--shadow-card)]">
+            <h2 className="text-lg font-bold text-ink">
+              Recommended {role.title} Guides
+            </h2>
+            <ul className="mt-3 space-y-2 text-sm">
+              {getAllBlogPosts()
+                .slice(0, 3)
+                .map((post) => (
+                  <li key={post.slug}>
+                    <Link
+                      href={`/blog/${post.slug}`}
+                      className="font-medium text-brand hover:underline"
+                    >
+                      {post.title} →
+                    </Link>
+                  </li>
+                ))}
+            </ul>
           </div>
         </section>
 

@@ -6,8 +6,11 @@ import { assembleMasterProfile } from "@/lib/assembler";
 import { runGenerationPipeline } from "@/lib/pipeline/runner";
 import { RegionModeSchema } from "@/lib/pipeline/schemas";
 import { deterministicJobPrePass } from "@/lib/pipeline/analyst";
-import { checkGenerationQuota } from "@/lib/billing/limits";
+import { checkGenerationQuota, resolveEffectivePlan } from "@/lib/billing/limits";
 import { estimateCostUsd } from "@/lib/billing/costs";
+import type { PlanId } from "@/lib/billing/plans";
+import { checkTokenBudget } from "@/lib/ai/router";
+import { createSupabaseLlmCache, getUserMonthlyTokenUsage } from "@/lib/ai/cache-store";
 import type { Json } from "@/lib/supabase/database.types";
 
 const RequestSchema = z.object({
@@ -51,21 +54,44 @@ export async function POST(request: Request) {
 
   const { jdText, templateId, regionMode, locale } = parsed.data;
 
-  // Enforce Free-tier monthly quota (max 3/month)
+  // Enforce Free-tier monthly quota & router-level token budget
   const monthStart = new Date();
   monthStart.setUTCDate(1);
   monthStart.setUTCHours(0, 0, 0, 0);
 
-  const { count: monthlyCount } = await supabase
-    .from("generations")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", user.id)
-    .gte("created_at", monthStart.toISOString());
+  const [countRes, subRes, profileCacheRes, usedTokensThisMonth] = await Promise.all([
+    supabase
+      .from("generations")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .gte("created_at", monthStart.toISOString()),
+    supabase.from("subscriptions").select("plan, status, current_period_end").eq("user_id", user.id).maybeSingle(),
+    supabase.from("profiles").select("cache_opted_in").eq("id", user.id).maybeSingle(),
+    getUserMonthlyTokenUsage(user.id),
+  ]);
 
-  const quota = checkGenerationQuota("free", monthlyCount ?? 0);
+  const effectivePlan = subRes.data
+    ? resolveEffectivePlan({
+        plan: subRes.data.plan as PlanId,
+        status: subRes.data.status,
+        current_period_end: subRes.data.current_period_end,
+      }).effectivePlan
+    : "free";
+
+  const quota = checkGenerationQuota(effectivePlan, countRes.count ?? 0);
   if (!quota.allowed) {
     return NextResponse.json(
       { error: `Free-tier monthly limit reached (${quota.limit} generations/month).` },
+      { status: 429 }
+    );
+  }
+
+  const budget = checkTokenBudget(effectivePlan, usedTokensThisMonth);
+  if (budget.exhausted) {
+    return NextResponse.json(
+      {
+        error: `Free-tier monthly token budget reached (${budget.usedTokens}/${budget.budgetTokens} tokens). Upgrade or wait until next month.`,
+      },
       { status: 429 }
     );
   }
@@ -157,7 +183,11 @@ export async function POST(request: Request) {
           locale,
           regionMode,
           templateId,
-          tier: "free",
+          tier: effectivePlan === "free" ? "free" : "byok",
+          plan: effectivePlan,
+          usedTokensThisMonth,
+          userOptedInToCache: Boolean(profileCacheRes.data?.cache_opted_in),
+          cacheStore: createSupabaseLlmCache(),
           masterProfile,
           inventory,
           preferredCredentialIds,

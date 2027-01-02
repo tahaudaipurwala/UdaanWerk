@@ -146,11 +146,23 @@ export async function runAuditor(
   readabilityScore -= Math.min(10, cliches.length * 4);
   readabilityScore = Math.max(0, readabilityScore);
 
-  // 8. Optional semantic audit (BYOK only)
+  // 8. Optional semantic audit (BYOK only) — only on bullets the deterministic pass could not reject
   let inputTokens = 0;
   let outputTokens = 0;
-  if (semanticAuditFn) {
-    const semantic = await semanticAuditFn(draft, jobSignals);
+  const resolvableBulletsCount = allBullets.filter((b) => !unresolvedSet.has(b.bulletId)).length;
+  if (semanticAuditFn && resolvableBulletsCount > 0) {
+    const draftForSemantic: DraftResume = {
+      ...draft,
+      work: draft.work.map((w) => ({
+        ...w,
+        bullets: w.bullets.filter((b) => !unresolvedSet.has(b.bulletId)),
+      })),
+      projects: draft.projects.map((p) => ({
+        ...p,
+        bullets: p.bullets.filter((b) => !unresolvedSet.has(b.bulletId)),
+      })),
+    };
+    const semantic = await semanticAuditFn(draftForSemantic, jobSignals);
     inputTokens = semantic.inputTokens;
     outputTokens = semantic.outputTokens;
     for (const claim of semantic.unsupportedClaims) {

@@ -2,6 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import { GenerateWorkbench } from "@/components/generate/GenerateWorkbench";
 import { GENERATE_COPY } from "@/lib/copy/generate";
 import type { RegionMode } from "@/lib/pipeline/schemas";
+import { checkTokenBudget } from "@/lib/ai/router";
+import { getUserMonthlyTokenUsage } from "@/lib/ai/cache-store";
+import { resolveEffectivePlan } from "@/lib/billing/limits";
+import type { PlanId } from "@/lib/billing/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +16,7 @@ export default async function GeneratePage() {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const [profileRes, prevGenRes] = await Promise.all([
+  const [profileRes, prevGenRes, subRes, usedTokens] = await Promise.all([
     supabase
       .from("profiles")
       .select("region_mode, locale")
@@ -26,7 +30,22 @@ export default async function GeneratePage() {
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
+    supabase
+      .from("subscriptions")
+      .select("plan, status, current_period_end")
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    getUserMonthlyTokenUsage(user.id),
   ]);
+
+  const effectivePlan = subRes.data
+    ? resolveEffectivePlan({
+        plan: subRes.data.plan as PlanId,
+        status: subRes.data.status,
+        current_period_end: subRes.data.current_period_end,
+      }).effectivePlan
+    : "free";
+  const tokenBudget = checkTokenBudget(effectivePlan, usedTokens);
 
   const defaultRegion: RegionMode =
     (profileRes.data?.region_mode as RegionMode | null) ?? "us_uk";
@@ -50,6 +69,7 @@ export default async function GeneratePage() {
       <GenerateWorkbench
         defaultRegion={defaultRegion}
         locale={locale}
+        tokenBudget={tokenBudget}
         previousGeneration={
           prevGenRes.data
             ? {

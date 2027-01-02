@@ -47,6 +47,7 @@ export interface Database {
           referral_code: string | null;
           trial_started_at: string | null;
           trial_ends_at: string | null;
+          cache_opted_in: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -1291,6 +1292,42 @@ export interface Database {
           thread_id?: string;
           direction?: "inbound" | "outbound";
           body?: string;
+          created_at?: string;
+        };
+        Relationships: [];
+      };
+      llm_cache: {
+        Row: {
+          key: string;
+          provider: string;
+          model: string;
+          prompt_hash: string;
+          response: Json;
+          tokens_in: number;
+          tokens_out: number;
+          hit_count: number;
+          created_at: string;
+        };
+        Insert: {
+          key: string;
+          provider: string;
+          model: string;
+          prompt_hash: string;
+          response: Json;
+          tokens_in?: number;
+          tokens_out?: number;
+          hit_count?: number;
+          created_at?: string;
+        };
+        Update: {
+          key?: string;
+          provider?: string;
+          model?: string;
+          prompt_hash?: string;
+          response?: Json;
+          tokens_in?: number;
+          tokens_out?: number;
+          hit_count?: number;
           created_at?: string;
         };
         Relationships: [];

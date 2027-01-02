@@ -10,6 +10,8 @@ import {
 } from "@/lib/billing/stripe";
 import { CancelSubscriptionButton } from "@/components/billing/CancelSubscriptionButton";
 import { MILESTONE13_COPY } from "@/lib/copy/milestone13";
+import { checkTokenBudget } from "@/lib/ai/router";
+import { getUserMonthlyTokenUsage } from "@/lib/ai/cache-store";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +22,7 @@ export default async function BillingSettingsPage() {
   } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const [subRes, profileRes, genCountRes] = await Promise.all([
+  const [subRes, profileRes, genCountRes, usedTokens] = await Promise.all([
     supabase.from("subscriptions").select("*").eq("user_id", user.id).maybeSingle(),
     supabase
       .from("profiles")
@@ -31,6 +33,7 @@ export default async function BillingSettingsPage() {
       .from("generations")
       .select("id", { count: "exact", head: true })
       .eq("user_id", user.id),
+    getUserMonthlyTokenUsage(user.id),
   ]);
 
   const sub = subRes.data;
@@ -39,6 +42,7 @@ export default async function BillingSettingsPage() {
     status: sub?.status ?? "active",
     current_period_end: sub?.current_period_end ?? null,
   });
+  const tokenBudget = checkTokenBudget(resolved.effectivePlan, usedTokens);
 
   const planSpec = PLANS[resolved.effectivePlan];
   const referralCode = profileRes.data?.referral_code ?? user.id.slice(0, 8);
@@ -98,6 +102,32 @@ export default async function BillingSettingsPage() {
             <p className="mt-1 text-xs text-muted">
               Used: {genCountRes.count ?? 0} total generations
             </p>
+            {resolved.effectivePlan === "free" && (
+              <div className="mt-3 max-w-sm space-y-1">
+                <div className="flex items-center justify-between text-xs text-muted">
+                  <span>Monthly token budget</span>
+                  <span className="font-semibold text-ink">
+                    {tokenBudget.usedTokens.toLocaleString()} / {tokenBudget.budgetTokens.toLocaleString()} ({tokenBudget.usagePct}%)
+                  </span>
+                </div>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-surface-alt">
+                  <div
+                    className={`h-full ${tokenBudget.exhausted ? "bg-red-600" : tokenBudget.warning80 ? "bg-accent" : "bg-brand"}`}
+                    style={{ width: `${tokenBudget.usagePct}%` }}
+                  />
+                </div>
+                {tokenBudget.warning80 && !tokenBudget.exhausted && (
+                  <p className="text-[11px] text-amber-800">
+                    80%+ of monthly token budget used. Cache hits do not count toward this limit.
+                  </p>
+                )}
+                {tokenBudget.exhausted && (
+                  <p className="text-[11px] font-medium text-red-700">
+                    Budget reached — upgrade or wait until next month.
+                  </p>
+                )}
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {resolved.effectivePlan === "free" ? (

@@ -13,6 +13,8 @@ export default async function AdminHomePage() {
 
   const byCategory = groupSupportThreadsByCategory(threads ?? []);
   const navLinks = [
+    { href: "/admin/weekly", label: "Monday Weekly Review" },
+    { href: "/admin/cost", label: "LLM Cost & Cache Dashboard" },
     { href: "/admin/notes", label: "Session Observation Notes" },
     { href: "/admin/support", label: "Support Inbox" },
     { href: "/admin/feedback", label: "Feedback Categorizer" },
